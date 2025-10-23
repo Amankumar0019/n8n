@@ -389,8 +389,9 @@ export class HttpRequestV3 implements INodeType {
 
 				const parametersToKeyValue = async (
 					accumulator: { [key: string]: any },
-					cur: { name: string; value: string; parameterType?: string; inputDataFieldName?: string },
+					cur: { name: string; value: any; parameterType?: string; inputDataFieldName?: string },
 				) => {
+					// Handle binary
 					if (cur.parameterType === 'formBinaryData') {
 						if (!cur.inputDataFieldName) return accumulator;
 						const binaryData = this.helpers.assertBinaryData(itemIndex, cur.inputDataFieldName);
@@ -401,7 +402,6 @@ export class HttpRequestV3 implements INodeType {
 						} else {
 							uploadData = Buffer.from(itemBinaryData.data, BINARY_ENCODING);
 						}
-
 						accumulator[cur.name] = {
 							value: uploadData,
 							options: {
@@ -409,10 +409,13 @@ export class HttpRequestV3 implements INodeType {
 								contentType: binaryData.mimeType,
 							},
 						};
-						return accumulator;
+						return accumulator; // ✅ return accumulator
 					}
+
+					// Handle query param arrays and repeated keys
 					updadeQueryParameter(accumulator, cur.name, cur.value);
-					return accumulator;
+
+					return accumulator; // ✅ always return the accumulator object
 				};
 
 				// Get parameters defined in the UI
@@ -490,7 +493,7 @@ export class HttpRequestV3 implements INodeType {
 				// Get parameters defined in the UI
 				if (sendQuery && queryParameters) {
 					if (specifyQuery === 'keypair') {
-						requestOptions.qs = await reduceAsync(queryParameters, parametersToKeyValue);
+						requestOptions.qs = await reduceAsync(queryParameters, parametersToKeyValue, {});
 					} else if (specifyQuery === 'json') {
 						// query is specified using JSON
 						try {
@@ -638,6 +641,8 @@ export class HttpRequestV3 implements INodeType {
 					authKeys: authDataKeys,
 					credentialType: nodeCredentialType,
 				});
+
+				console.log(JSON.stringify(requests.map((r) => r.options.qs)));
 
 				if (pagination && pagination.paginationMode !== 'off') {
 					let continueExpression = '={{false}}';
@@ -1120,6 +1125,7 @@ export class HttpRequestV3 implements INodeType {
 				this.logger.info(message);
 			}
 		}
+		console.log('Aman');
 
 		return [returnItems];
 	}
